@@ -1,69 +1,132 @@
-import Image from "next/image";
+
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
 import styles from "./page.module.css";
 
 export default function Home() {
+  const router = useRouter();
+
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+
+    setMessage("");
+    setLoading(true);
+
+    try {
+      // Send credentials to our backend API
+      const response = await fetch("/api/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          email: email,
+          password: password
+        })
+      });
+
+      // Read the response returned by the backend
+      const data = await response.json();
+
+      // Handle incorrect credentials
+      if (!response.ok) {
+        setMessage(data.message);
+        return;
+      }
+
+      // Successful login
+      setMessage("Login successful! Redirecting...");
+
+      // Redirect according to user role
+      if (data.user.role === "manager") {
+        router.push("/manager");
+      } else if (data.user.role === "employee") {
+        router.push("/employee");
+      }
+
+    } catch (error) {
+      setMessage("Unable to connect to the server. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className={styles.intro}>
-          <h1>
-            To get started, edit the{" "}
-            <code className={styles.code}>page.js</code> file.
-          </h1>
+    <main className={styles.loginContainer}>
+      <section className={styles.loginCard}>
+
+        <div className={styles.brand}>
+          <div className={styles.brandLogo}>C</div>
+          <h2 className={styles.brandName}>Crystal People Lite</h2>
+        </div>
+
+        <div className={styles.welcome}>
+          <p className={styles.eyebrow}>PEOPLE PERFORMANCE PORTAL</p>
+          <h1>Welcome back!</h1>
           <p>
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learning
-            </a>{" "}
-            center.
+            Sign in to access your performance reviews
+            and monthly feedback.
           </p>
         </div>
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
+
+        <form className={styles.loginForm} onSubmit={handleSubmit}>
+
+          <div className={styles.formGroup}>
+            <label htmlFor="email">Work Email</label>
+            <input
+              id="email"
+              type="email"
+              placeholder="you@crystalpeople.com"
+              value={email}
+              onChange={(event) =>
+                setEmail(event.target.value)
+              }
+              required
             />
-            Deploy Now
-          </a>
-          <a
-            className={styles.secondary}
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+          </div>
+
+          <div className={styles.formGroup}>
+            <label htmlFor="password">Password</label>
+            <input
+              id="password"
+              type="password"
+              placeholder="Enter your password"
+              value={password}
+              onChange={(event) =>
+                setPassword(event.target.value)
+              }
+              required
+            />
+          </div>
+
+          <button
+            className={styles.submitButton}
+            type="submit"
+            disabled={loading}
           >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+            {loading ? "Signing in..." : "Sign in"}
+          </button>
+
+        </form>
+
+        {message && (
+          <p className={styles.loginMessage} role="status">
+            {message}
+          </p>
+        )}
+
+        <p className={styles.loginFooter}>
+          © 2026 Crystal People Lite
+        </p>
+
+      </section>
+    </main>
   );
 }
