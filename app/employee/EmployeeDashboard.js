@@ -283,6 +283,24 @@ async function handleLogout() {
 <section className="ai-insight-section">
 
   <div className="ai-insight-heading">
+    <svg
+      className="gemini-mark"
+      viewBox="0 0 48 48"
+      role="img"
+      aria-label="Gemini"
+    >
+      <defs>
+        <linearGradient id="gemini-gradient" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#4285f4" />
+          <stop offset="48%" stopColor="#9b72cb" />
+          <stop offset="100%" stopColor="#d96570" />
+        </linearGradient>
+      </defs>
+      <path
+        fill="url(#gemini-gradient)"
+        d="M24 2c2.8 11.2 7.1 15.5 18 18-10.9 2.5-15.2 6.8-18 18C21.2 26.8 16.9 22.5 6 20 16.9 17.5 21.2 13.2 24 2Z"
+      />
+    </svg>
     <div>
       <h2>AI Performance Insights</h2>
 
@@ -313,7 +331,26 @@ async function handleLogout() {
 
 {aiInsight && (
   <div className="ai-insight-result">
-    <h3>AI Analysis Result</h3>
+    <div className="ai-result-heading">
+      <svg
+        className="gemini-mark gemini-mark-small"
+        viewBox="0 0 48 48"
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient id="gemini-result-gradient" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#4285f4" />
+            <stop offset="48%" stopColor="#9b72cb" />
+            <stop offset="100%" stopColor="#d96570" />
+          </linearGradient>
+        </defs>
+        <path
+          fill="url(#gemini-result-gradient)"
+          d="M24 2c2.8 11.2 7.1 15.5 18 18-10.9 2.5-15.2 6.8-18 18C21.2 26.8 16.9 22.5 6 20 16.9 17.5 21.2 13.2 24 2Z"
+        />
+      </svg>
+      <h3>AI analysis</h3>
+    </div>
 
     <p className="ai-disclaimer">
       AI-generated guidance based on your saved reviews.

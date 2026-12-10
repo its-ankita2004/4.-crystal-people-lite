@@ -110,45 +110,24 @@ export async function POST() {
 
     // 7. Create a clear AI instruction
     const prompt = `
-You are an employee performance feedback assistant.
-
-Analyze the following actual monthly review records.
+You are an employee performance feedback assistant. Give concise, supportive guidance using only the supplied review records.
 
 PERFORMANCE DATA:
-${JSON.stringify(reviewHistory, null, 2)}
+${JSON.stringify(reviewHistory)}
 
-Your task:
+Keep the entire response under 130 words. Use these Markdown headings, with compact bullet points and no blank lines between sections:
+### Summary
+One sentence.
+### Strengths
+Up to two short bullets supported by scores or comments.
+### Improve
+Up to two short, constructive bullets.
+### Next actions
+Exactly three practical actions, each one short bullet.
+### Trend
+One short sentence. If fewer than three reviews exist, say there is not enough history to identify a reliable trend.
 
-1. Write a simple performance summary using the supplied data.
-2. Identify strengths supported by scores or manager comments.
-3. Identify areas where improvement may be useful.
-4. Suggest three practical actions for the next review period.
-5. Explain the performance trend only if enough monthly history exists.
-
-IMPORTANT RULES:
-
-- Scores range from 1 to 5.
-- Do not invent scores, events or achievements.
-- Do not change or reinterpret official scores.
-- Do not make promotion, termination or hiring decisions.
-- If only one or two monthly reviews exist, clearly state
-  that there is insufficient history for a reliable trend.
-- Separate facts from suggestions.
-- Use supportive, respectful and simple English.
-- Base every observation on the supplied review records.
-- Do not assume that a low score proves misconduct or poor effort.
-
-Format your response using these headings:
-
-PERFORMANCE SUMMARY
-
-STRENGTHS
-
-AREAS TO IMPROVE
-
-SUGGESTED ACTIONS
-
-PERFORMANCE TREND
+Scores range from 1 to 5. Do not invent details, reinterpret official scores, infer poor effort or misconduct, or make hiring, promotion, or termination decisions. Clearly distinguish observations from suggestions.
 `;
 
     // 8. Connect to Gemini
@@ -157,15 +136,36 @@ PERFORMANCE TREND
     });
 
     // 9. Generate the AI analysis
-    const response = await ai.models.generateContent({
-      model: "gemini-3.1-flash-lite",
-      contents: prompt
-    });
+    // Use a supported flash model and fall back if it is unavailable.
+    const models = [
+      "gemini-3.5-flash-lite",
+      "gemini-3.5-flash"
+    ];
 
-    const insight = response.text;
+    let insight = "";
+    let lastProviderError = null;
 
-    if (!insight || !insight.trim()) {
-      throw new Error("Gemini returned an empty response.");
+    for (const model of models) {
+      try {
+        const response = await ai.models.generateContent({
+          model,
+          contents: prompt
+        });
+
+        insight = response.text || "";
+
+        if (insight.trim()) {
+          break;
+        }
+
+        lastProviderError = new Error("Gemini returned an empty response.");
+      } catch (error) {
+        lastProviderError = error;
+      }
+    }
+
+    if (!insight.trim()) {
+      throw lastProviderError || new Error("Gemini returned an empty response.");
     }
 
     // 10. Return the generated insights
@@ -186,12 +186,40 @@ PERFORMANCE TREND
 
     console.error("AI insight API error:", error);
 
+    const providerStatus =
+      error?.status ||
+      error?.code ||
+      error?.error?.code;
+
+    let message = "Unable to generate AI insights. Please try again.";
+    let status = 502;
+
+    if (providerStatus === 429) {
+      message =
+        "The AI provider quota is temporarily unavailable. Please try again later.";
+      status = 503;
+    } else if (providerStatus === 503) {
+      message =
+        "The AI provider is temporarily busy. Please try again shortly.";
+      status = 503;
+    } else if (
+      providerStatus === 401 ||
+      providerStatus === 403
+    ) {
+      message =
+        "The AI provider rejected the configured credentials.";
+      status = 500;
+    } else if (providerStatus === 404) {
+      message =
+        "The configured AI model is unavailable.";
+      status = 502;
+    }
+
     return NextResponse.json(
       {
-        message:
-          "Unable to generate AI insights. Please try again."
+        message
       },
-      { status: 502 }
+      { status }
     );
 
   }
