@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import LoadingIndicator from "./LoadingIndicator";
 import styles from "./page.module.css";
 
 export default function Home() {
@@ -111,7 +112,9 @@ export default function Home() {
             type="submit"
             disabled={loading}
           >
-            {loading ? "Signing in..." : "Sign in"}
+            {loading
+              ? <LoadingIndicator label="Signing in..." className="loading-indicator-compact" />
+              : "Sign in"}
           </button>
 
         </form>

@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import LoadingIndicator from "../LoadingIndicator";
 
 function getCurrentMonth() {
   const date = new Date();
@@ -45,6 +46,9 @@ export default function ManagerDashboard({ user }) {
 
   // Refresh employee list after submitting a review
   const [refreshKey, setRefreshKey] = useState(0);
+
+  // Logout loading state
+  const [loggingOut, setLoggingOut] = useState(false);
 
   // 1. Fetch employee records from backend
   useEffect(() => {
@@ -199,6 +203,37 @@ export default function ManagerDashboard({ user }) {
 
   }
 
+  // 5. Logout manager
+  async function handleLogout() {
+
+    setLoggingOut(true);
+
+    try {
+
+      const response = await fetch("/api/logout", {
+        method: "POST"
+      });
+
+      if (!response.ok) {
+        throw new Error("Unable to log out. Please try again.");
+      }
+
+      // Clear the dashboard from browser history
+      // and redirect to the login page
+      window.location.replace("/");
+
+    } catch (error) {
+
+      console.error("Logout error:", error);
+
+      alert(error.message || "Unable to log out. Please try again.");
+
+      setLoggingOut(false);
+
+    }
+
+  }
+
   return (
 
     <main className="dashboard-container">
@@ -218,9 +253,24 @@ export default function ManagerDashboard({ user }) {
           </p>
         </div>
 
-        <span className="role-label">
-          MANAGER
-        </span>
+        <div className="dashboard-header-actions">
+
+          <span className="role-label">
+            MANAGER
+          </span>
+
+          <button
+            type="button"
+            className="logout-button"
+            onClick={handleLogout}
+            disabled={loggingOut}
+          >
+            {loggingOut
+              ? <LoadingIndicator label="Logging out..." className="loading-indicator-compact" />
+              : "Logout"}
+          </button>
+
+        </div>
 
       </header>
 
@@ -411,7 +461,7 @@ export default function ManagerDashboard({ user }) {
               disabled={submitting}
             >
               {submitting
-                ? "Submitting..."
+                ? <LoadingIndicator label="Submitting..." className="loading-indicator-compact" />
                 : "Submit Performance Review"}
             </button>
 
@@ -441,9 +491,10 @@ export default function ManagerDashboard({ user }) {
         </div>
 
         {loading && (
-          <p className="loading-message">
-            Loading employee records...
-          </p>
+          <LoadingIndicator
+            label="Loading employee records..."
+            className="loading-indicator-block loading-message"
+          />
         )}
 
         {error && (

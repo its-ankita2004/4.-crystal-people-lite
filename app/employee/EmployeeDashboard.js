@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from "react";
 import ReactMarkdown from "react-markdown";
+import LoadingIndicator from "../LoadingIndicator";
 
 // Convert database date into a readable month
 function formatReviewMonth(dateString) {
@@ -32,7 +33,7 @@ export default function EmployeeDashboard() {
 const [aiInsight, setAiInsight] = useState("");
 const [aiLoading, setAiLoading] = useState(false);
 const [aiError, setAiError] = useState("");
-
+const [loggingOut, setLoggingOut] = useState(false);
   // Fetch the logged-in employee's review history
   useEffect(() => {
 
@@ -126,6 +127,31 @@ async function handleGenerateInsight() {
 }
 
 
+// Logout employee
+async function handleLogout() {
+  setLoggingOut(true);
+
+  try {
+    const response = await fetch("/api/logout", {
+      method: "POST"
+    });
+
+    if (!response.ok) {
+      throw new Error("Unable to log out. Please try again.");
+    }
+
+    window.location.replace("/");
+
+  } catch (error) {
+    console.error("Logout error:", error);
+
+    alert(error.message || "Unable to log out.");
+
+    setLoggingOut(false);
+  }
+}
+
+
   // Latest review is first because the API sorts by month descending
   const latestReview = reviews.length > 0
     ? reviews[0]
@@ -145,30 +171,49 @@ async function handleGenerateInsight() {
     <main className="employee-dashboard">
 
       {/* Header */}
-      <header className="employee-header">
 
-        <div>
-          <p className="employee-brand">
-            CRYSTAL PEOPLE LITE
-          </p>
+{/* Header */}
+<header className="employee-header">
 
-          <h1>My Performance Dashboard</h1>
+  <div>
+    <p className="employee-brand">
+      CRYSTAL PEOPLE LITE
+    </p>
 
-          <p className="employee-welcome">
-            Welcome, {employee?.name || "Employee"}!
-          </p>
-        </div>
+    <h1>My Performance Dashboard</h1>
 
-        <span className="employee-role">
-          EMPLOYEE
-        </span>
+    <p className="employee-welcome">
+      Welcome, {employee?.name || "Employee"}!
+    </p>
+  </div>
 
-      </header>
+  <div className="dashboard-header-actions">
+
+    <span className="employee-role">
+      EMPLOYEE
+    </span>
+
+    <button
+      type="button"
+      className="logout-button"
+      onClick={handleLogout}
+      disabled={loggingOut}
+    >
+      {loggingOut
+        ? <LoadingIndicator label="Logging out..." className="loading-indicator-compact" />
+        : "Logout"}
+    </button>
+
+  </div>
+
+</header>
+
 
       {loading && (
-        <p className="employee-loading">
-          Loading your performance history...
-        </p>
+        <LoadingIndicator
+          label="Loading your performance history..."
+          className="loading-indicator-block employee-loading"
+        />
       )}
 
       {error && (
@@ -255,7 +300,7 @@ async function handleGenerateInsight() {
     disabled={aiLoading || reviews.length === 0}
   >
     {aiLoading
-      ? "Generating AI Insights..."
+      ? <LoadingIndicator label="Generating AI Insights..." className="loading-indicator-compact" />
       : "Generate AI Insights"}
   </button>
 

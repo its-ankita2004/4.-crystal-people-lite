@@ -4,11 +4,19 @@ import { redirect } from "next/navigation";
 
 import { getSession } from "@/lib/auth";
 import ManagerDashboard from "./ManagerDashboard";
+import LoadingIndicator from "../LoadingIndicator";
 
 export default function ManagerPage() {
 
   return (
-    <Suspense fallback={<p>Loading manager dashboard...</p>}>
+    <Suspense
+      fallback={
+        <LoadingIndicator
+          label="Loading manager dashboard..."
+          className="loading-indicator-page"
+        />
+      }
+    >
       <ManagerContent />
     </Suspense>
   );

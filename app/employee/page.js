@@ -4,11 +4,19 @@ import { redirect } from "next/navigation";
 
 import { getSession } from "@/lib/auth";
 import EmployeeDashboard from "./EmployeeDashboard";
+import LoadingIndicator from "../LoadingIndicator";
 
 export default function EmployeePage() {
 
   return (
-    <Suspense fallback={<p>Loading employee dashboard...</p>}>
+    <Suspense
+      fallback={
+        <LoadingIndicator
+          label="Loading employee dashboard..."
+          className="loading-indicator-page"
+        />
+      }
+    >
       <EmployeeContent />
     </Suspense>
   );
